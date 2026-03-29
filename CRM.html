@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ANTS | Full Business CRM</title>
+    <style>
+        :root { --primary: #1e40af; --whatsapp: #25d366; --danger: #ef4444; --edit: #3b82f6; --backup: #8b5cf6; --dark: #0f172a; --light: #f1f5f9; --history: #f59e0b; --agree: #0d9488; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--light); padding: 20px; margin: 0; }
+        
+        #loginOverlay { position: fixed; top:0; left:0; width:100%; height:100%; background: var(--dark); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; }
+        .login-box { background: white; padding: 30px; border-radius: 12px; color: #333; text-align: center; width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .login-box input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        
+        #mainApp { max-width: 1600px; margin: auto; background: white; padding: 25px; border-radius: 12px; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        header { text-align: center; border-bottom: 4px solid var(--primary); margin-bottom: 20px; padding-bottom: 15px; position: relative; }
+        .lock-btn { position: absolute; right: 0; top: 0; background: var(--danger); color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+        .stats-bar { display: flex; justify-content: space-between; margin-bottom: 20px; align-items: center; }
+        .form-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #f8fafc; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        input, select { padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        .btn-main { background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; padding: 12px; }
+
+        table { width: 100%; border-collapse: collapse; min-width: 1400px; }
+        th, td { padding: 12px; border: 1px solid #e2e8f0; text-align: left; font-size: 13px; }
+        th { background: var(--dark); color: white; text-transform: uppercase; font-size: 11px; }
+        
+        .btn-sm { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: bold; color: white; text-decoration: none; display: inline-block; margin-right: 2px; }
+        .bg-pay { background: var(--history); } .bg-wa { background: var(--whatsapp); } .bg-print { background: #334155; } .bg-agree { background: var(--agree); }
+        .due-warning { background-color: #fff1f2 !important; border-left: 5px solid var(--danger); }
+        
+        #paymentModal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:1000; }
+        .modal-content { background:white; width:450px; margin:80px auto; padding:25px; border-radius:12px; }
+    </style>
+</head>
+<body>
+
+<div id="loginOverlay">
+    <div class="login-box">
+        <h2>ANTS CRM Login</h2>
+        <input type="password" id="passInput" placeholder="Enter Password">
+        <button class="btn-main" style="width:100%;" onclick="handleLogin()">UNLOCK SYSTEM</button>
+    </div>
+</div>
+
+<div id="mainApp">
+    <header>
+        <h1 style="margin:0; color:var(--primary);">ALL NEW TECH SOLUTIONS</h1>
+        <div style="font-size:14px; color: #475569; margin-top:5px;">
+            <b>H.no-49a Sk-2 Sector-93 Noida, UP - 201304</b> | GST: <b>09BQWPR6200A1ZQ</b>
+        </div>
+        <button class="lock-btn" onclick="location.reload()">🔒 LOCK</button>
+    </header>
+
+    <div class="stats-bar">
+        <div style="display:flex; gap:10px;">
+            <button class="btn-main" style="background:var(--backup)" onclick="exportData()">📁 Export Backup</button>
+            <input type="file" id="fileInput" style="display:none" onchange="importData(event)">
+            <button class="btn-main" style="background:#64748b" onclick="document.getElementById('fileInput').click()">📥 Import Backup</button>
+        </div>
+        <div style="font-size:14px; background:#e2e8f0; padding:10px; border-radius:8px;">
+            Clients: <span id="totalCount" style="font-weight:bold;">0</span> | Monthly Rent: <span id="totalRent" style="font-weight:bold; color:green;">₹0</span>
+        </div>
+    </div>
+
+    <div class="form-box">
+        <input type="hidden" id="editId">
+        <input type="text" id="custName" placeholder="Customer Name">
+        <input type="text" id="custPhone" placeholder="WhatsApp (91...)">
+        <input type="text" id="custAddress" placeholder="Full Address">
+        <select id="productType">
+            <option value="Laptop">Laptop</option>
+            <option value="Desktop">Desktop</option>
+            <option value="Printer">Printer</option>
+        </select>
+        <input type="text" id="productModel" placeholder="Serial No/Model">
+        <input type="number" id="advanceRent" placeholder="Advance Paid (₹)">
+        <input type="number" id="rentAmount" placeholder="Monthly Rent (₹)">
+        <input type="text" id="upiId" placeholder="Your UPI ID">
+        <input type="date" id="startDate">
+        <button class="btn-main" id="mainBtn" onclick="saveRental()">SAVE CUSTOMER</button>
+    </div>
+
+    <input type="text" id="searchBar" onkeyup="loadData()" style="width:100%; padding:14px; margin-bottom:20px; border:2px solid #cbd5e1; border-radius:8px;" placeholder="🔍 Search Customer, Address or Serial...">
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Customer & Address</th>
+                    <th>Product</th>
+                    <th>Advance</th>
+                    <th>Rent</th>
+                    <th>Next Due</th>
+                    <th>History</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="rentalTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="paymentModal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Payment Report</h3>
+        <input type="date" id="payDate" style="width:100%; margin-bottom:10px; padding:10px;">
+        <input type="number" id="payAmount" placeholder="Amount Received (₹)" style="width:100%; margin-bottom:15px; padding:10px;">
+        <button class="btn-main" style="width:100%;" onclick="addPaymentRecord()">CONFIRM PAYMENT</button>
+        <div id="historyList" style="margin-top:15px; max-height:180px; overflow-y:auto; border-top:1px solid #eee; padding-top:10px;"></div>
+        <button onclick="closeModal()" style="margin-top:15px; width:100%; padding:10px; border:none; cursor:pointer; background:#f1f5f9;">CLOSE</button>
+    </div>
+</div>
+
+<script>
+    const FIRM_NAME = "ALL NEW TECH SOLUTIONS";
+    const FIRM_ADDR = "H.no-49a Sk-2 Sector-93 Noida, UP - 201304";
+    const GST_NO = "09BQWPR6200A1ZQ";
+    let currentCustId = null;
+
+    function handleLogin() {
+        const input = document.getElementById('passInput').value;
+        const saved = localStorage.getItem('ants_pass');
+        if(!saved) {
+            if(input.length < 4) { alert("Set 4+ char password"); return; }
+            localStorage.setItem('ants_pass', input);
+            location.reload();
+        } else if(input === saved) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            loadData();
+        } else { alert("Wrong Password!"); }
+    }
+
+    function saveRental() {
+        const id = document.getElementById('editId').value;
+        const name = document.getElementById('custName').value;
+        const phone = document.getElementById('custPhone').value;
+        const address = document.getElementById('custAddress').value;
+        const type = document.getElementById('productType').value;
+        const model = document.getElementById('productModel').value;
+        const advance = document.getElementById('advanceRent').value || 0;
+        const rent = document.getElementById('rentAmount').value;
+        const upi = document.getElementById('upiId').value;
+        const sDate = document.getElementById('startDate').value;
+
+        if(!name || !sDate) return;
+
+        let dateObj = new Date(sDate);
+        dateObj.setMonth(dateObj.getMonth() + 1);
+        const nextPayDate = dateObj.toISOString().split('T')[0];
+
+        let data = JSON.parse(localStorage.getItem('ants_final_db')) || [];
+        const entry = { id: id || Date.now(), name, phone, address, type, model, advance, rent, upi, sDate, nextPayDate, payments: id ? data.find(i=>i.id==id).payments : [] };
+
+        if(id) {
+            const idx = data.findIndex(i => i.id == id);
+            data[idx] = entry;
+            document.getElementById('editId').value = "";
+            document.getElementById('mainBtn').innerText = "SAVE CUSTOMER";
+        } else {
+            data.push(entry);
+        }
+        localStorage.setItem('ants_final_db', JSON.stringify(data));
+        document.querySelectorAll('.form-box input').forEach(i => i.value = "");
+        loadData();
+    }
+
+    function loadData() {
+        const table = document.getElementById('rentalTable');
+        const term = document.getElementById('searchBar').value.toLowerCase();
+        table.innerHTML = "";
+        let data = JSON.parse(localStorage.getItem('ants_final_db')) || [];
+        let totalR = 0;
+        const today = new Date();
+
+        data.forEach((item, index) => {
+            if(item.name.toLowerCase().includes(term) || item.address.toLowerCase().includes(term) || item.model.toLowerCase().includes(term)) {
+                totalR += parseFloat(item.rent || 0);
+                const daysDiff = Math.ceil((new Date(item.nextPayDate) - today) / (1000 * 3600 * 24));
+                let statusClass = (daysDiff <= 2) ? "due-warning" : "";
+                
+                // WhatsApp Link Logic
+                const waMsg = `Hello ${item.name}, Rent reminder from ${FIRM_NAME}. ₹${item.rent} for ${item.type} is due on ${item.nextPayDate}. UPI: ${item.upi}`;
+                const waLink = `https://wa.me/${item.phone}?text=${encodeURIComponent(waMsg)}`;
+
+                table.innerHTML += `<tr class="${statusClass}">
+                    <td>${index+1}</td>
+                    <td><b>${item.name}</b><br><small style="color:#64748b;">${item.address}</small><br><small>${item.phone}</small></td>
+                    <td>${item.type}<br><small>SN: ${item.model}</small></td>
+                    <td style="color:#1e40af; font-weight:bold;">₹${item.advance}</td>
+                    <td style="color:#059669; font-weight:bold;">₹${item.rent}</td>
+                    <td style="color:#b45309; font-weight:bold;">${item.nextPayDate}</td>
+                    <td><button class="btn-sm bg-pay" onclick="openPaymentModal(${item.id})">History</button></td>
+                    <td>
+                        <a href="${waLink}" target="_blank" class="btn-sm bg-wa">WhatsApp</a>
+                        <button onclick='printBill(${JSON.stringify(item)})' class="btn-sm bg-print">Bill</button>
+                        <button onclick='printAgreement(${JSON.stringify(item)})' class="btn-sm bg-agree">Agreement</button>
+                        <button onclick="editEntry(${item.id})" class="btn-sm" style="background:var(--edit)">Edit</button>
+                        <button onclick="deleteEntry(${item.id})" class="btn-sm" style="background:#94a3b8">Del</button>
+                    </td>
+                </tr>`;
+            }
+        });
+        document.getElementById('totalCount').innerText = data.length;
+        document.getElementById('totalRent').innerText = "₹" + totalR;
+    }
+
+    function openPaymentModal(id) {
+        currentCustId = id; document.getElementById('paymentModal').style.display = 'block';
+        const data = JSON.parse(localStorage.getItem('ants_final_db'));
+        const cust = data.find(i => i.id == id);
+        document.getElementById('modalTitle').innerText = "History: " + cust.name;
+        document.getElementById('historyList').innerHTML = cust.payments.map(p => `<div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #eee;"><span>${p.date}</span> <b>₹${p.amount}</b></div>`).join('');
+    }
+
+    function addPaymentRecord() {
+        const date = document.getElementById('payDate').value;
+        const amount = document.getElementById('payAmount').value;
+        if(!date || !amount) return;
+        let data = JSON.parse(localStorage.getItem('ants_final_db'));
+        const idx = data.findIndex(i => i.id == currentCustId);
+        data[idx].payments.push({ date, amount });
+        if(confirm("Move due date forward?")) {
+            let d = new Date(data[idx].nextPayDate); d.setMonth(d.getMonth() + 1);
+            data[idx].nextPayDate = d.toISOString().split('T')[0];
+        }
+        localStorage.setItem('ants_final_db', JSON.stringify(data)); closeModal(); loadData();
+    }
+
+    function closeModal() { document.getElementById('paymentModal').style.display = 'none'; }
+
+    function exportData() {
+        const blob = new Blob([localStorage.getItem('ants_final_db')], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ANTS_Backup_${new Date().toLocaleDateString()}.json`; a.click();
+    }
+
+    function importData(e) {
+        const r = new FileReader();
+        r.onload = function(x) { localStorage.setItem('ants_final_db', x.target.result); loadData(); alert("Backup Restored!"); };
+        r.readAsText(e.target.files[0]);
+    }
+
+    function printBill(item) {
+        const w = window.open('', '_blank');
+        w.document.write(`<html><body style="font-family:sans-serif; padding:30px;">
+            <div style="border:2px solid #1e40af; padding:20px; max-width:500px; margin:auto;">
+                <h2 style="text-align:center; color:#1e40af; margin:0;">${FIRM_NAME}</h2>
+                <p style="text-align:center; font-size:11px;">${FIRM_ADDR}<br>GST: ${GST_NO}</p>
+                <hr>
+                <p><b>Customer:</b> ${item.name}<br><b>Address:</b> ${item.address}</p>
+                <p><b>Equipment:</b> ${item.type} (${item.model})</p>
+                <p><b>Advance Paid:</b> ₹${item.advance}</p>
+                <h3 style="background:#f1f5f9; padding:10px;">Monthly Rent: ₹${item.rent}</h3>
+                <p>Due Date: ${item.nextPayDate}</p>
+                <p style="font-size:11px; margin-top:30px;">Payment UPI: ${item.upi}</p>
+            </div><script>window.print();<\/script></body></html>`);
+    }
+
+    function printAgreement(item) {
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><style>body{font-family:serif; padding:40px; line-height:1.6;} .sign{margin-top:70px; display:flex; justify-content:space-between;}</style></head><body>
+            <h1 style="text-align:center; text-decoration:underline;">RENTAL AGREEMENT</h1>
+            <p style="text-align:center;"><b>${FIRM_NAME}</b><br>${FIRM_ADDR}</p>
+            <p>Date: ${new Date().toLocaleDateString()}</p>
+            <p>This agreement is between <b>${FIRM_NAME}</b> and <b>${item.name}</b>, residing at <b>${item.address}</b>.</p>
+            <p><b>Equipment:</b> ${item.type} (Serial: ${item.model})<br><b>Advance:</b> ₹${item.advance}<br><b>Rent:</b> ₹${item.rent}/month</p>
+            <div class="sign"><div style="border-top:1px solid #000; width:200px; text-align:center;">Customer Signature</div><div style="border-top:1px solid #000; width:200px; text-align:center;">For ${FIRM_NAME}</div></div>
+            <script>window.print();<\/script></body></html>`);
+    }
+
+    function editEntry(id) {
+        const data = JSON.parse(localStorage.getItem('ants_final_db'));
+        const item = data.find(i => i.id == id);
+        document.getElementById('editId').value = item.id;
+        document.getElementById('custName').value = item.name;
+        document.getElementById('custPhone').value = item.phone;
+        document.getElementById('custAddress').value = item.address;
+        document.getElementById('productType').value = item.type;
+        document.getElementById('productModel').value = item.model;
+        document.getElementById('advanceRent').value = item.advance;
+        document.getElementById('rentAmount').value = item.rent;
+        document.getElementById('upiId').value = item.upi;
+        document.getElementById('startDate').value = item.sDate;
+        document.getElementById('mainBtn').innerText = "UPDATE CUSTOMER";
+    }
+
+    function deleteEntry(id) { if(confirm("Delete?")) {
+        let data = JSON.parse(localStorage.getItem('ants_final_db'));
+        localStorage.setItem('ants_final_db', JSON.stringify(data.filter(i => i.id != id)));
+        loadData();
+    }}
+</script>
+</body>
+</html>
